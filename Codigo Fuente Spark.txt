@@ -1,0 +1,78 @@
+# ============================================================
+# Estudiante: Diego Fernando Salazar
+# Programa: Ingeniería de Sistemas
+# Curso: Big Data
+# Fase: 3
+# Fecha: Abril de 2026
+#
+# DESCRIPCIÓN DE LA SOLUCIÓN:
+# Este script implementa el procesamiento de datos en modalidad
+# batch utilizando Apache Spark con PySpark. La solución carga
+# un dataset en formato CSV, realiza una limpieza básica de los
+# datos eliminando registros con valores nulos y ejecuta un
+# análisis exploratorio mediante el conteo de productos por
+# categoría.
+#
+# DATASET UTILIZADO:
+# - Nombre: annex1.csv
+# - Tipo: Catálogo de productos
+# - Formato: CSV
+#
+# TECNOLOGÍAS:
+# - Apache Spark
+# - PySpark
+# - Python 3
+# - Sistema Operativo Linux
+#
+# INSTRUCCIONES DE EJECUCIÓN:
+# 1. Verificar que Apache Spark esté instalado y configurado.
+# 2. Ubicar el archivo annex1.csv en la carpeta data/.
+# 3. Ejecutar el script con el siguiente comando:
+#
+#    spark-submit procesamiento_batch.py
+#
+# RESULTADO ESPERADO:
+# El script muestra el esquema del dataset, los primeros
+# registros, el conteo de productos por categoría y guarda
+# los datos procesados en una carpeta de salida.
+# ============================================================
+
+from pyspark.sql import SparkSession
+from pyspark.sql.functions import col
+
+# Crear la sesión de Spark
+spark = SparkSession.builder \
+    .appName("ProcesamientoBatch") \
+    .getOrCreate()
+
+spark.sparkContext.setLogLevel("ERROR")
+
+# Ruta del dataset
+input_path = "data/annex1.csv"
+
+# Cargar el dataset
+df = spark.read.csv(input_path, header=True, inferSchema=True)
+
+print("Esquema del dataset:")
+df.printSchema()
+
+print("Primeros registros:")
+df.show(5, truncate=False)
+
+# Limpieza de datos
+df_limpio = df.dropna()
+
+# Análisis exploratorio
+resultado = df_limpio.groupBy("Category Name") \
+    .count() \
+    .orderBy(col("count").desc())
+
+print("Conteo de productos por categoría:")
+resultado.show(truncate=False)
+
+# Guardar resultados
+output_path = "output/annex1_limpio"
+df_limpio.write.mode("overwrite").csv(output_path, header=True)
+
+# Cerrar Spark
+spark.stop()
